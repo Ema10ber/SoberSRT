@@ -2,11 +2,15 @@
 
 SoberSRT is a Windows x64 launcher for [Vodka](https://github.com/skuza-oss/vodka). It provides a 1440p DLSS Quality profile, separate save and cache folders, and an optional FPS counter.
 
-This source preview includes the launcher, the FPS overlay and an optional RAM management patch. Supply your own game files, runtime and graphics libraries.
+**[Download SoberSRT 1.0.0 for Windows x64](https://github.com/Ema10ber/SoberSRT/releases/download/v1.0.0/SoberSRT-1.0.0-win-x64.zip)** · [Release notes and checksums](https://github.com/Ema10ber/SoberSRT/releases/tag/v1.0.0)
+
+Extract the entire ZIP into a writable folder and open **SoberSRT.exe**. Keep the **app** folder next to it. The launcher downloads and verifies graphics dependencies on first use. Select your own game executable, check the save and cache folders, then click **Launch game**.
+
+The Windows package includes the patched Vodka runtime. GitHub's automatic source archives are for developers and require a separate build.
 
 **Free distribution only.** You may fork, modify and share the original SoberSRT code for free with credit to Ema10ber. Sales and paid bundles are prohibited under the [current license](LICENSE). See [third-party and earlier license terms](NOTICE.md).
 
-## Quick start
+## Building from source
 
 1. Clone or extract the project into a writable folder. Open Windows PowerShell 5.1 in the project root.
 2. Run **.\scripts\Build.ps1**. You need 64-bit Windows and .NET Framework 4.8 with the system C# compiler. The script builds the overlay, tests the FPS calculation and loads the launcher interface.
