@@ -10,3 +10,5 @@ try {
     if ($LASTEXITCODE -ne 1) { throw 'Check the listed files for personal paths or credentials.' }
     Write-Output "Git index checked: $($files.Count) files."
 } finally { Pop-Location }
+# git grep returns 1 for a clean scan. Report success to the Actions shell.
+exit 0
