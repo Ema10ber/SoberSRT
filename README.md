@@ -10,6 +10,46 @@ The Windows package includes the patched Vodka runtime. GitHub's automatic sourc
 
 **Free distribution only.** You may fork, modify and share the original SoberSRT code for free with credit to Ema10ber. Sales and paid bundles are prohibited under the [current license](LICENSE). See [third-party and earlier license terms](NOTICE.md).
 
+## Core optimizations and fixes vs. stock Vodka
+
+SoberSRT 1.0.0 ships with **Vodka 0.6.3 plus the [lowram1 patch](patches/lowram.patch)**. The patch changes two memory budgets. The launcher also changes the startup defaults and adds its own setup, monitoring and reporting tools.
+
+### Runtime changes
+
+| Component | Stock Vodka 0.6.3 | SoberSRT with adaptive RAM management enabled |
+| --- | --- | --- |
+| Decompression cache | Uses the configured memory budget. | Shrinks the budget under memory pressure and restores it gradually as memory becomes available. |
+| Pipeline write queue | Sizes the queue using available Windows commit space. | Also checks available physical RAM. When both readings exist, the smaller one determines the limit. |
+
+The decompression cache checks memory at most once per second while in use. It uses the lower of available physical RAM and remaining Windows commit space, which is the amount of additional memory Windows can commit.
+
+| Available memory | Decompression cache behavior |
+| --- | --- |
+| Below 1 GiB | Set the budget to zero and evict cached entries as they become available. |
+| 1 to under 2 GiB | Cap the budget at 25% of its configured maximum. |
+| 2 to under 3 GiB | Hold the current budget to avoid repeated shrinking and growing. |
+| 3 GiB or more | Restore up to 16 MiB per check until the original limit is reached. |
+
+Trimming skips busy cache sections and retries them later. Data already in use stays valid. A smaller cache may require more decompression later. The pipeline write queue keeps Vodka's existing limits of 16–256 MiB and uses one eighth of the available memory within those bounds.
+
+Clear **Adaptive RAM management** before launch to restore stock behavior for both memory budgets. Selective compilation has its own switch.
+
+### Startup and graphics defaults
+
+- **Selective pipeline compilation** is enabled by default in SoberSRT and disabled by default in the stock 0.6.3 launcher. Vodka prepares compute pipelines and previously used graphics pipelines first. Deferred work can cause a brief stutter on first use.
+- **Graphics profile** starts at 2560 × 1440 with DLSS Quality, Series X, a 30 FPS base cap and Frame Generation off. The launcher exposes Series S and optional 2×, 3× and 4× Frame Generation on supported hardware. Ray Reconstruction and automatic mod loading are disabled in this profile.
+- DLSS, Frame Generation, selective compilation and the Warm Pipeline Manifest come from Vodka. SoberSRT configures these features through its launcher.
+
+### SoberSRT launcher fixes and additions
+
+- **First launch.** The Windows package checks its core files and downloads missing graphics dependencies. The startup helper explicitly loads the Windows PowerShell module path to fix setup failures when the file hashing command was unavailable.
+- **Save and cache selection.** The launcher remembers separate folders, rejects identical or nested paths and warns when the selected save folder contains game assets. Existing profiles can be selected without moving them.
+- **Interface.** Explicit UTF-8 handling fixes garbled characters. The English interface groups file paths and game settings separately and improves button contrast.
+- **FPS counter.** The compiled PresentMon overlay replaces the earlier SoberSRT counter that waited for five-second log updates. It refreshes every 250 ms, follows the game monitor and lets clicks pass through.
+- **Session reports.** Each run records the selected profile, process memory samples and frame-time summaries in a separate log folder.
+
+On the 16 GB test PC, the player reported fewer freezes with adaptive RAM management enabled. No controlled comparison has isolated the patch's effect on FPS or loading times.
+
 ## Building from source
 
 1. Clone or extract the project into a writable folder. Open Windows PowerShell 5.1 in the project root.
@@ -20,7 +60,6 @@ The Windows package includes the patched Vodka runtime. GitHub's automatic sourc
 ## Game settings
 
 - Choose Series X or Series S, a base frame cap of 20, 30, 40 or 60 FPS, and optional Frame Generation.
-- Selective pipeline compilation reduces startup work. New pipelines may cause brief stutters on first use.
 - The optional PresentMon overlay sits in the top-right corner of the screen and refreshes every 250 ms. It measures the rate of Present calls over roughly one second. With Frame Generation enabled, the reading can differ from both rendered and displayed FPS.
 - Adaptive RAM management requires the [optional runtime patch](patches/lowram.patch). The stock runtime ignores the two extra memory settings.
 
@@ -29,8 +68,6 @@ The Windows package includes the patched Vodka runtime. GitHub's automatic sourc
 On the test PC, **loading times dropped noticeably after the cache filled up**. The pipeline compilation screen rarely appeared on subsequent launches.
 
 Two features built into Vodka help explain this observation. Selective compilation defers some work until a pipeline is first needed. The Warm Pipeline Manifest helps Vodka identify and reuse compatible pipelines already on disk. A cold cache or a runtime update may require recompilation.
-
-SoberSRT enables selective compilation by default. Its optional RAM patch adjusts the decompression cache and the pipeline write queue. The effect of that patch on loading times has not been measured separately with equivalent cache conditions.
 
 ## Performance comparison
 
