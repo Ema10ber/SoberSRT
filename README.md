@@ -26,15 +26,21 @@ Two features built into Vodka help explain this observation. Selective compilati
 
 SoberSRT enables selective compilation by default. Its optional RAM patch adjusts the decompression cache and the pipeline write queue. The effect of that patch on loading times has not been measured separately with equivalent cache conditions.
 
-## Port Comparison
+## Performance comparison
 
-| Prestazioni | Vodka base (stima) | SoberSRT (osservati) |
-|---|---:|---:|
-| FPS senza FG | 22–30 | **30–40** |
-| FPS con FG 2× | 44–60 | **50–60** |
-| FPS in città senza FG | 20–28 | **28–38** |
-| FPS in scene pesanti senza FG | 18–25 | **30–37** |
-| Blocchi | Frequenti | **Meno frequenti con ottimizzazione attiva** |
+**Test PC** · Intel Core i5-11400F · GeForce RTX 5060 Ti (16 GB VRAM) · 16 GB system RAM
+
+**Settings** · 2560 × 1440 · Series X profile · DLSS Quality
+
+| Metric | Stock Vodka 0.6.3 | SoberSRT (lowram1) |
+| --- | --- | --- |
+| FPS without Frame Generation | 22–30 (estimated) | **30–40** |
+| FPS with Frame Generation 2× | 44–60 (estimated) | **50–60** |
+| City FPS without Frame Generation | 20–28 (estimated) | **28–38** |
+| FPS in demanding scenes without Frame Generation | 18–25 (estimated) | **30–37** |
+| Freezes during play | Frequent | **Less frequent with adaptive RAM management enabled** |
+
+The SoberSRT ranges and freeze frequency for both builds are player observations. Stock Vodka FPS ranges are rough estimates. No matched benchmark has established the size of any performance gain.
 
 ## Repository layout
 
