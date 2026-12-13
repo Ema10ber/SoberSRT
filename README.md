@@ -26,6 +26,16 @@ Two features built into Vodka help explain this observation. Selective compilati
 
 SoberSRT enables selective compilation by default. Its optional RAM patch adjusts the decompression cache and the pipeline write queue. The effect of that patch on loading times has not been measured separately with equivalent cache conditions.
 
+## Port Comparison
+
+| Prestazioni | Vodka base (stima) | SoberSRT (osservati) |
+|---|---:|---:|
+| FPS senza FG | 22–30 | **30–40** |
+| FPS con FG 2× | 44–60 | **50–60** |
+| FPS in città senza FG | 20–28 | **28–38** |
+| FPS in scene pesanti senza FG | 18–25 | **30–37** |
+| Blocchi | Frequenti | **Meno frequenti con ottimizzazione attiva** |
+
 ## Repository layout
 
 | Directory | Contents |
