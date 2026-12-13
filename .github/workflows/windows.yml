@@ -1,0 +1,17 @@
+name: Windows launcher
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check public files
+        shell: powershell
+        run: .\scripts\Check-Public.ps1
+      - name: Build and test launcher
+        shell: powershell
+        run: .\scripts\Build.ps1

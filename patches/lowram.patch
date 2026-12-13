@@ -1,0 +1,225 @@
+diff --git a/crates/larp-gpu/src/pipeline/blobs.rs b/crates/larp-gpu/src/pipeline/blobs.rs
+index 32798ab..cd84650 100644
+--- a/crates/larp-gpu/src/pipeline/blobs.rs
++++ b/crates/larp-gpu/src/pipeline/blobs.rs
+@@ -831,6 +831,14 @@ fn queue_cap(headroom: Option<u64>) -> u64 {
+     headroom.map_or(QUEUE_CAP, |h| (h / 8).clamp(QUEUE_FLOOR, QUEUE_CAP))
+ }
+ 
++fn ram_aware_queue_cap(commit: Option<u64>, physical: Option<u64>) -> u64 {
++    let headroom = match (commit, physical) {
++        (Some(c), Some(p)) => Some(c.min(p)),
++        (c, p) => c.or(p),
++    };
++    queue_cap(headroom)
++}
++
+ /// Set by [`save_soon`]: the next writer to take a job appends the list of
+ /// the title's creations first, ahead of the entries queued before it.
+ static CREATED_WANTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+@@ -899,7 +907,13 @@ fn ensure_parent_dir(parent: &Path) -> std::io::Result<()> {
+ /// [`ROOM_PATIENCE`], none for a title thread) is not kept.
+ fn queue(name: &str, blob: Arc<[u8]>, replace: bool) {
+     let len = blob.len() as u64;
+-    let cap = queue_cap(crate::host::available_commit_headroom());
++    static RAM_AWARE: OnceLock<bool> = OnceLock::new();
++    let commit = crate::host::available_commit_headroom();
++    let cap = if *RAM_AWARE.get_or_init(|| std::env::var("LARP_RAM_AWARE_BLOB_QUEUE").as_deref() == Ok("1")) {
++        ram_aware_queue_cap(commit, crate::host::available_physical_ram())
++    } else {
++        queue_cap(commit)
++    };
+     let patience = room_patience();
+     let began = Instant::now();
+     let room = QUEUED_BYTES.acquire(len, cap, patience);
+@@ -1338,6 +1352,17 @@ mod tests {
+         }
+     }
+ 
++    #[test]
++    fn physical_pressure_counts_even_with_a_large_pagefile() {
++        assert_eq!(ram_aware_queue_cap(Some(64 * GIB), Some(GIB)), GIB / 8);
++        assert_eq!(ram_aware_queue_cap(Some(GIB), Some(64 * GIB)), GIB / 8);
++        assert_eq!(ram_aware_queue_cap(None, Some(GIB)), GIB / 8);
++        assert_eq!(ram_aware_queue_cap(Some(GIB), None), GIB / 8);
++        assert_eq!(ram_aware_queue_cap(None, None), QUEUE_CAP);
++        assert_eq!(ram_aware_queue_cap(Some(0), Some(0)), QUEUE_FLOOR);
++        assert_eq!(ram_aware_queue_cap(Some(64 * GIB), Some(8 * GIB)), QUEUE_CAP);
++    }
++
+     #[test]
+     fn the_list_is_saved_ahead_of_a_backlog_of_entries_and_once() {
+         let (tx, rx) = std::sync::mpsc::channel();
+diff --git a/crates/larp-hle/src/modules/dstorage/inflate_cache.rs b/crates/larp-hle/src/modules/dstorage/inflate_cache.rs
+index efd412f..241d088 100644
+--- a/crates/larp-hle/src/modules/dstorage/inflate_cache.rs
++++ b/crates/larp-hle/src/modules/dstorage/inflate_cache.rs
+@@ -3,8 +3,9 @@
+ //! already in the OS cache. BCPack uses the separate persistent store.
+ use super::{HRESULT, MEMORY_SOURCE, Request, ZLIB};
+ use std::collections::{HashMap, VecDeque};
+-use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
++use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::Relaxed};
+ use std::sync::{Arc, Mutex, OnceLock};
++use std::time::{Duration, Instant};
+ 
+ const SHARDS: usize = 16;
+ const MIB: usize = 1 << 20;
+@@ -34,6 +35,26 @@ struct Shard {
+ }
+ 
+ impl Shard {
++    // Drop cache ownership only; outstanding requests retain their Arc.
++    // Return allocations so their destruction happens outside the shard lock.
++    fn trim(&mut self, budget: usize) -> Vec<Arc<Vec<u8>>> {
++        let mut retired = Vec::new();
++        while self.used > budget {
++            let Some(key) = self.order.pop_front() else { break };
++            if let Some((_, referenced)) = self.data.get_mut(&key)
++                && std::mem::take(referenced)
++            {
++                self.order.push_back(key);
++                continue;
++            }
++            if let Some((value, _)) = self.data.remove(&key) {
++                self.used -= value.capacity();
++                retired.push(value);
++            }
++        }
++        retired
++    }
++
+     fn get(&mut self, key: &Key) -> Option<Arc<Vec<u8>>> {
+         let (value, used) = self.data.get_mut(key)?;
+         *used = true;
+@@ -89,16 +110,82 @@ fn budget() -> usize {
+     })
+ }
+ 
+-fn shard(key: &Key) -> &'static Mutex<Shard> {
++fn shards() -> &'static [Mutex<Shard>; SHARDS] {
+     static CACHE: OnceLock<[Mutex<Shard>; SHARDS]> = OnceLock::new();
+-    let shards = CACHE.get_or_init(|| std::array::from_fn(|_| Mutex::default()));
++    CACHE.get_or_init(|| std::array::from_fn(|_| Mutex::default()))
++}
++
++fn shard(key: &Key) -> &'static Mutex<Shard> {
+     let seed = match key.source {
+         Source::File {
+             generation, offset, ..
+         } => offset ^ generation.wrapping_mul(0x9e3779b97f4a7c15),
+         Source::Memory(bytes) => u64::from_le_bytes(bytes[..8].try_into().unwrap()),
+     };
+-    &shards[(seed.wrapping_mul(0x9e3779b97f4a7c15) >> 60) as usize]
++    &shards()[(seed.wrapping_mul(0x9e3779b97f4a7c15) >> 60) as usize]
++}
++
++// Opt-in for the low-RAM profile. Hysteresis preserves the hot zoom cache
++// rather than repeatedly throwing it away near a single threshold.
++fn pressure_limit(current: usize, ceiling: usize, headroom: Option<(u64, u64)>) -> usize {
++    let Some((physical, commit)) = headroom else { return current.min(ceiling) };
++    let free = physical.min(commit);
++    if free < 1 << 30 {
++        0
++    } else if free < 2 << 30 {
++        current.min(ceiling / 4)
++    } else if free >= 3 << 30 {
++        current.saturating_add(16 * MIB / SHARDS).min(ceiling)
++    } else {
++        current.min(ceiling)
++    }
++}
++
++#[cfg(windows)]
++fn memory_headroom() -> Option<(u64, u64)> {
++    use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
++    let mut mem = MEMORYSTATUSEX { dwLength: size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() };
++    // SAFETY: a correctly sized writable structure, no retained pointers.
++    (unsafe { GlobalMemoryStatusEx(&mut mem) } != 0)
++        .then_some((mem.ullAvailPhys, mem.ullAvailPageFile))
++}
++
++#[cfg(not(windows))]
++fn memory_headroom() -> Option<(u64, u64)> { None }
++
++fn active_budget() -> usize {
++    static ENABLED: OnceLock<bool> = OnceLock::new();
++    let ceiling = budget();
++    if !*ENABLED.get_or_init(|| std::env::var("LARP_ADAPTIVE_INFLATE_CACHE").as_deref() == Ok("1")) {
++        return ceiling;
++    }
++    static LIMIT: OnceLock<AtomicUsize> = OnceLock::new();
++    static CHECK: Mutex<Option<Instant>> = Mutex::new(None);
++    let limit = LIMIT.get_or_init(|| AtomicUsize::new(ceiling));
++    // No worker waits for the pressure sampler or for another cache shard.
++    if let Ok(mut last) = CHECK.try_lock()
++        && last.is_none_or(|t| t.elapsed() >= Duration::from_secs(1))
++    {
++        *last = Some(Instant::now());
++        let old = limit.load(Relaxed);
++        let next = pressure_limit(old, ceiling, memory_headroom());
++        limit.store(next, Relaxed);
++        // Also revisit busy shards on later samples, even if the limit did
++        // not change. Skipping a busy shard must not retain it indefinitely.
++        if next < ceiling {
++            for bucket in shards() {
++                let retired = match bucket.try_lock() {
++                    Ok(mut cache) => cache.trim(next),
++                    Err(_) => continue,
++                };
++                drop(retired);
++            }
++        }
++        if old != next {
++            tracing::info!(mb = next * SHARDS / MIB, "dstorage: adaptive decoded cache budget");
++        }
++    }
++    limit.load(Relaxed)
+ }
+ 
+ fn count(hit: bool, size: usize, memory: bool) {
+@@ -133,7 +220,7 @@ fn count(hit: bool, size: usize, memory: bool) {
+ /// handle. A new open always receives a fresh generation, even at the same
+ /// path and object address. Memory sources can be overwritten between reads.
+ pub(super) fn serve(request: &Request) -> Option<Result<Arc<Vec<u8>>, HRESULT>> {
+-    serve_with_limit(request, budget())
++    serve_with_limit(request, active_budget())
+ }
+ 
+ fn serve_with_limit(request: &Request, limit: usize) -> Option<Result<Arc<Vec<u8>>, HRESULT>> {
+@@ -192,6 +279,35 @@ fn serve_with_limit(request: &Request, limit: usize) -> Option<Result<Arc<Vec<u8
+ #[cfg(test)]
+ mod tests {
+     use super::*;
++    #[test]
++    fn pressure_has_hysteresis_and_recovers_without_exceeding_user_budget() {
++        let ceiling = 192 * MIB / SHARDS;
++        let gib = 1u64 << 30;
++        assert_eq!(pressure_limit(ceiling, ceiling, Some((gib / 2, 8 * gib))), 0);
++        assert_eq!(pressure_limit(ceiling, ceiling, Some((8 * gib, gib))), ceiling / 4);
++        assert_eq!(pressure_limit(0, ceiling, Some((2 * gib, 8 * gib))), 0);
++        assert_eq!(pressure_limit(0, ceiling, Some((3 * gib, 8 * gib))), 16 * MIB / SHARDS);
++        assert_eq!(pressure_limit(ceiling, ceiling, Some((8 * gib, 8 * gib))), ceiling);
++        assert_eq!(pressure_limit(0, 0, Some((8 * gib, 8 * gib))), 0);
++        assert_eq!(pressure_limit(ceiling / 4, ceiling, None), ceiling / 4);
++    }
++
++    #[test]
++    fn pressure_trim_keeps_hot_entries_and_in_flight_bytes_valid() {
++        let mut cache = Shard::default();
++        cache.insert(key(1), Arc::new(vec![1; 8]), 16);
++        cache.insert(key(2), Arc::new(vec![2; 8]), 16);
++        let active = cache.get(&key(1)).unwrap();
++        drop(cache.trim(8));
++        assert!(cache.get(&key(2)).is_none());
++        assert_eq!(cache.used, 8);
++        drop(cache.trim(0));
++        assert!(cache.data.is_empty() && cache.order.is_empty());
++        assert_eq!(cache.used, 0);
++        assert_eq!(active.as_slice(), &[1; 8]);
++        cache.insert(key(3), Arc::new(vec![3; 8]), 16);
++        assert_eq!(cache.used, 8);
++    }
+     fn key(i: u64) -> Key {
+         Key {
+             source: Source::File {

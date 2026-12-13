@@ -1,0 +1,47 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="SoberSRT" Width="1040" Height="840" MinWidth="900" MinHeight="720" WindowStartupLocation="CenterScreen" Background="#0D1119" Foreground="#E9EEF7" FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True">
+ <Window.Resources>
+  <Style TargetType="Button">
+   <Setter Property="Background" Value="#263247"/><Setter Property="Foreground" Value="#E9EEF7"/><Setter Property="Padding" Value="18,12"/><Setter Property="Cursor" Value="Hand"/><Setter Property="BorderThickness" Value="0"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Surface" Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Opacity" Value="0.8"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="Surface" Property="Opacity" Value="0.4"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="TextBox"><Setter Property="Background" Value="#0F1520"/><Setter Property="Foreground" Value="#E9EEF7"/><Setter Property="BorderBrush" Value="#2D3A50"/><Setter Property="Padding" Value="12,10"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="SelectionBrush" Value="#348E89"/></Style>
+  <Style TargetType="ComboBox"><Setter Property="Padding" Value="12,10"/><Setter Property="Foreground" Value="#172132"/><Setter Property="FontSize" Value="14"/></Style>
+  <Style TargetType="CheckBox"><Setter Property="Foreground" Value="#E9EEF7"/><Setter Property="FontSize" Value="13"/><Setter Property="Margin" Value="0,8,0,6"/></Style>
+ </Window.Resources>
+ <Grid Margin="32,26">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <Grid Margin="0,0,0,24"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+   <StackPanel><StackPanel Orientation="Horizontal"><TextBlock Text="Sober" FontSize="34" FontWeight="Bold"/><TextBlock Text="SRT" Foreground="#6EE7CF" FontSize="34" FontWeight="Bold"/></StackPanel><TextBlock Text="Set up your next session." Foreground="#96A6BD" Margin="0,5,0,0"/></StackPanel>
+   <Border Grid.Column="1" Background="#17332F" CornerRadius="14" Padding="14,7" VerticalAlignment="Center"><TextBlock Text="DESKTOP EDITION   /   01" Foreground="#8DF0DA" FontSize="11" FontWeight="SemiBold"/></Border>
+  </Grid>
+  <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+   <StackPanel>
+    <Border Background="#172030" CornerRadius="12" Padding="20,16" Margin="0,0,0,18"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="RESOLUTION" Foreground="#91A2BA" FontSize="10"/><TextBlock Text="2560 × 1440" FontSize="20" FontWeight="SemiBold" Margin="0,4,0,0"/></StackPanel><StackPanel Grid.Column="1"><TextBlock Text="UPSCALING" Foreground="#91A2BA" FontSize="10"/><TextBlock Text="DLSS Quality" FontSize="20" FontWeight="SemiBold" Margin="0,4,0,0"/></StackPanel><StackPanel Grid.Column="2"><TextBlock Text="GPU REQUIREMENT" Foreground="#91A2BA" FontSize="10"/><TextBlock Text="NVIDIA RTX" FontSize="20" FontWeight="SemiBold" Margin="0,4,0,0"/></StackPanel></Grid></Border>
+    <Border Background="#131B28" BorderBrush="#253147" BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,16"><StackPanel>
+     <TextBlock Text="01   Game files and saves" FontWeight="SemiBold" FontSize="16" Margin="0,0,0,16"/>
+     <TextBlock Text="Game executable" Foreground="#B2BED1" Margin="0,0,0,6"/><DockPanel><Button x:Name="BrowseGame" Content="Browse" DockPanel.Dock="Right" Margin="10,0,0,0"/><TextBox x:Name="Game"/></DockPanel>
+     <TextBlock Text="Save games and profile" Foreground="#B2BED1" Margin="0,12,0,6"/><DockPanel><Button x:Name="BrowseData" Content="Browse" DockPanel.Dock="Right" Margin="10,0,0,0"/><TextBox x:Name="Data"/></DockPanel>
+     <TextBlock Text="Shader and pipeline cache" Foreground="#B2BED1" Margin="0,12,0,6"/><DockPanel><Button x:Name="BrowseCache" Content="Browse" DockPanel.Dock="Right" Margin="10,0,0,0"/><TextBox x:Name="Cache"/></DockPanel>
+     <TextBlock Text="Your data stays in the selected folders." Foreground="#8294AE" Margin="0,10,0,0" FontSize="12"/>
+    </StackPanel></Border>
+    <Border Background="#131B28" BorderBrush="#253147" BorderThickness="1" CornerRadius="12" Padding="20"><StackPanel>
+     <TextBlock Text="02   Game settings" FontWeight="SemiBold" FontSize="16" Margin="0,0,0,16"/>
+     <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <StackPanel Margin="0,0,16,0"><TextBlock Text="Frame Generation" Foreground="#B2BED1" Margin="0,0,0,8"/><ComboBox x:Name="FG"/></StackPanel>
+      <StackPanel Grid.Column="1" Margin="0,0,16,0"><TextBlock Text="Base FPS limit" Foreground="#B2BED1" Margin="0,0,0,8"/><ComboBox x:Name="Cap"/></StackPanel>
+      <StackPanel Grid.Column="2"><TextBlock Text="Console profile" Foreground="#B2BED1" Margin="0,0,0,8"/><ComboBox x:Name="Console"/></StackPanel>
+     </Grid>
+     <CheckBox x:Name="Selective" Content="Selective pipeline compilation" IsChecked="True" Margin="0,18,0,5"/>
+     <TextBlock Text="Reduces startup work. New pipelines may cause brief stutters on first use." Foreground="#8294AE" FontSize="12" Margin="19,0,0,8"/>
+     <CheckBox x:Name="ShowFps" Content="Show FPS in the top-right corner of the screen" IsChecked="False"/>
+     <TextBlock Text="Live PresentMon data. The counter updates every 250 ms." Foreground="#8294AE" FontSize="12" Margin="19,0,0,8"/>
+     <CheckBox x:Name="Adaptive" Content="Adaptive RAM management" IsChecked="True"/>
+    </StackPanel></Border>
+   </StackPanel>
+  </ScrollViewer>
+  <Grid Grid.Row="2" Margin="0,20,0,0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <TextBlock x:Name="Status" Text="Ready to launch." TextWrapping="Wrap" Foreground="#8DF0DA" MaxHeight="50" Margin="0,0,0,14"/>
+   <DockPanel Grid.Row="1"><Button x:Name="Launch" Content="Launch game  →" FontSize="15" FontWeight="SemiBold" Background="#6EE7CF" Foreground="#102520" DockPanel.Dock="Right" MinWidth="180"/><Button x:Name="Save" Content="Save settings" DockPanel.Dock="Right" Margin="0,0,12,0"/><Button x:Name="Logs" Content="Open logs" HorizontalAlignment="Left" Background="#1A2333"/></DockPanel>
+  </Grid>
+ </Grid>
+</Window>
