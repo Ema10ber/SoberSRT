@@ -4,6 +4,8 @@ SoberSRT is a Windows x64 launcher for [Vodka](https://github.com/skuza-oss/vodk
 
 This source preview includes the launcher, the FPS overlay and an optional RAM management patch. Supply your own game files, runtime and graphics libraries.
 
+**Free distribution only.** You may fork, modify and share the original SoberSRT code for free with credit to Ema10ber. Sales and paid bundles are prohibited under the [current license](LICENSE). See [third-party and earlier license terms](NOTICE.md).
+
 ## Quick start
 
 1. Clone or extract the project into a writable folder. Open Windows PowerShell 5.1 in the project root.

@@ -1,8 +1,10 @@
 # Credits and licensing
 
-The original SoberSRT launcher, build scripts and FPS overlay are released under the [MIT License](LICENSE). Keep the copyright notice naming Ema10ber and the MIT permission notice in all copies or substantial portions of this code.
+The [SoberSRT Free Redistribution License](LICENSE) permits use, modification, forks and free sharing of the original launcher, build scripts, FPS overlay and documentation. Selling copies or modified versions, including in paid bundles, is prohibited under these terms. Retain the license, identify changes and include this credit when redistributing the software.
 
-If you publish a fork or a derivative project, please credit [@Ema10ber](https://github.com/Ema10ber) and link to [SoberSRT](https://github.com/Ema10ber/SoberSRT) in your README or credits. This is a request, not an additional license condition.
+> SoberSRT by Ema10ber - https://github.com/Ema10ber/SoberSRT
+
+Earlier copies released under MIT retain their original terms. Third-party components remain under their respective licenses.
 
 ## Third-party components
 
