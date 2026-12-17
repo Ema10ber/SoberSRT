@@ -8,11 +8,11 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Reflection;
 [assembly: AssemblyTitle("SoberSRT")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 [assembly: AssemblyProduct("SoberSRT")]
 [assembly: AssemblyCompany("Ema10ber")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
-[assembly: AssemblyInformationalVersion("1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyInformationalVersion("1.1.0")]
 class Start {
  static string root=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"app");
  static string path(string relative){return Path.Combine(root,relative);}
@@ -64,3 +64,4 @@ class Start {
   }
  }
 }
+

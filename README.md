@@ -2,9 +2,11 @@
 
 SoberSRT is a Windows x64 launcher for [Vodka](https://github.com/skuza-oss/vodka). It provides a 1440p DLSS Quality profile, separate save and cache folders, and an optional FPS counter.
 
-**[Download SoberSRT 1.0.0 for Windows x64](https://github.com/Ema10ber/SoberSRT/releases/download/v1.0.0/SoberSRT-1.0.0-win-x64.zip)** · [Release notes and checksums](https://github.com/Ema10ber/SoberSRT/releases/tag/v1.0.0)
+**[Download SoberSRT 1.1.0 for Windows x64](https://github.com/Ema10ber/SoberSRT/releases/download/v1.1.0/SoberSRT-1.1.0-win-x64.zip)** · [Release notes and checksums](https://github.com/Ema10ber/SoberSRT/releases/tag/v1.1.0)
 
 Extract the entire ZIP into a writable folder and open **SoberSRT.exe**. Keep the **app** folder next to it. The launcher downloads and verifies graphics dependencies on first use. Select your own game executable, check the save and cache folders, then click **Launch game**.
+
+**Upgrading to 1.1.0?** Extract into a fresh folder. Back up your full data folder and select a copy in the launcher. Keep the cache separate. Vodka 0.7.7 changes shader keys, so the first launch may rebuild shaders and pipelines even with an existing cache.
 
 The Windows package includes the patched Vodka runtime. GitHub's automatic source archives are for developers and require a separate build.
 
@@ -12,11 +14,11 @@ The Windows package includes the patched Vodka runtime. GitHub's automatic sourc
 
 ## Core optimizations and fixes vs. stock Vodka
 
-SoberSRT 1.0.0 ships with **Vodka 0.6.3 plus the [lowram1 patch](patches/lowram.patch)**. The patch changes two memory budgets. The launcher also changes the startup defaults and adds its own setup, monitoring and reporting tools.
+SoberSRT 1.1.0 ships with **Vodka 0.7.7 plus the [lowram2 patch](patches/lowram.patch)**. The patch changes two memory budgets. The launcher also changes the startup defaults and adds its own setup, monitoring and reporting tools.
 
 ### Runtime changes
 
-| Component | Stock Vodka 0.6.3 | SoberSRT with adaptive RAM management enabled |
+| Component | Stock Vodka 0.7.7 | SoberSRT with adaptive RAM management enabled |
 | --- | --- | --- |
 | Decompression cache | Uses the configured memory budget. | Shrinks the budget under memory pressure and restores it gradually as memory becomes available. |
 | Pipeline write queue | Sizes the queue using available Windows commit space. | Also checks available physical RAM. When both readings exist, the smaller one determines the limit. |
@@ -36,7 +38,7 @@ Clear **Adaptive RAM management** before launch to restore stock behavior for bo
 
 ### Startup and graphics defaults
 
-- **Selective pipeline compilation** is enabled by default in SoberSRT and disabled by default in the stock 0.6.3 launcher. Vodka prepares compute pipelines and previously used graphics pipelines first. Deferred work can cause a brief stutter on first use.
+- **Selective pipeline compilation** is enabled by default in SoberSRT. Vodka still prepares critical pipelines before use. Deferred work can cause a brief stutter on first use.
 - **Graphics profile** starts at 2560 × 1440 with DLSS Quality, Series X, a 30 FPS base cap and Frame Generation off. The launcher exposes Series S and optional 2×, 3× and 4× Frame Generation on supported hardware. Ray Reconstruction and automatic mod loading are disabled in this profile.
 - DLSS, Frame Generation, selective compilation and the Warm Pipeline Manifest come from Vodka. SoberSRT configures these features through its launcher.
 
@@ -48,7 +50,7 @@ Clear **Adaptive RAM management** before launch to restore stock behavior for bo
 - **FPS counter.** The compiled PresentMon overlay replaces the earlier SoberSRT counter that waited for five-second log updates. It refreshes every 250 ms, follows the game monitor and lets clicks pass through.
 - **Session reports.** Each run records the selected profile, process memory samples and frame-time summaries in a separate log folder.
 
-On the 16 GB test PC, the player reported fewer freezes with adaptive RAM management enabled. No controlled comparison has isolated the patch's effect on FPS or loading times.
+With SoberSRT 1.0.0 on the 16 GB test PC, the player reported fewer freezes with adaptive RAM management enabled. No controlled comparison has isolated the patch's effect on FPS or loading times.
 
 ## Building from source
 
@@ -65,11 +67,11 @@ On the 16 GB test PC, the player reported fewer freezes with adaptive RAM manage
 
 ## Pipeline caching and loading times
 
-On the test PC, **loading times dropped noticeably after the cache filled up**. The pipeline compilation screen rarely appeared on subsequent launches.
+With SoberSRT 1.0.0 on the test PC, **loading times dropped noticeably after the cache filled up**. The pipeline compilation screen rarely appeared on subsequent launches.
 
 Two features built into Vodka help explain this observation. Selective compilation defers some work until a pipeline is first needed. The Warm Pipeline Manifest helps Vodka identify and reuse compatible pipelines already on disk. A cold cache or a runtime update may require recompilation.
 
-## Performance comparison
+## Earlier performance observations (SoberSRT 1.0.0 only)
 
 **Test PC** · Intel Core i5-11400F · GeForce RTX 5060 Ti (16 GB VRAM) · 16 GB system RAM
 
